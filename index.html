@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>O Samba Lá de Casa</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --black:#080808;--g9:#111;--g8:#1A1A1A;--g7:#252525;--g6:#333;
+  --g5:#555;--g4:#888;--g2:#CCC;--white:#F0F0F0;
+  --accent:#FF4500;--acid:#AAFF00;--electric:#00CFFF;
+  --gold:#FFB800;--magenta:#FF0099;
+  --fd:'Bebas Neue',sans-serif;--fb:'Space Grotesk',sans-serif;--fi:'Playfair Display',serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:var(--white);font-family:var(--fb);overflow-x:hidden}
+img{display:block;max-width:100%}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.025;pointer-events:none;z-index:9999}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:500;background:rgba(8,8,8,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--g7);display:flex;align-items:center;height:56px;padding:0 20px;gap:0}
+.nav-brand{font-family:var(--fd);font-size:19px;letter-spacing:3px;color:var(--white);white-space:nowrap;margin-right:24px;flex-shrink:0}
+.nav-brand span{color:var(--accent)}
+.nav-links{display:flex;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.nav-links::-webkit-scrollbar{display:none}
+.nb{background:none;border:none;cursor:pointer;font-family:var(--fb);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--g5);padding:0 13px;height:56px;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.nb:hover{color:var(--white)}
+.nb.on{color:var(--accent);border-bottom-color:var(--accent)}
+.nav-logos{margin-left:auto;padding-left:14px;border-left:1px solid var(--g7);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.nav-logos img{height:28px;object-fit:contain;flex-shrink:0}
+.nav-logos-sep{width:1px;height:24px;background:var(--g7)}
+@media(max-width:640px){.nav-logos{display:none}}
+
+/* PAGES */
+.pg{display:none;padding-top:56px;min-height:100vh}
+.pg.on{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:60px 24px 80px}
+
+/* SECTION HEADERS */
+.slabel{font-size:10px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.stitle{font-family:var(--fd);font-size:clamp(40px,7vw,76px);line-height:.9;letter-spacing:1px;color:var(--white);margin-bottom:10px}
+.stitle span{color:var(--accent)}
+.sdeck{font-size:14px;font-weight:300;line-height:1.75;color:var(--g4);max-width:580px;margin-bottom:44px;border-left:2px solid var(--accent);padding-left:14px}
+.rule{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:0 0 48px}
+
+/* HERO */
+.hero{height:100vh;min-height:560px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;background:var(--black)}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,69,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,69,0,.07) 1px,transparent 1px);background-size:72px 72px;animation:gd 20s linear infinite}
+@keyframes gd{from{background-position:0 0}to{background-position:72px 72px}}
+.hero-orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.3;animation:op 7s ease-in-out infinite}
+.o1{width:600px;height:600px;background:var(--accent);top:-200px;left:-100px}
+.o2{width:400px;height:400px;background:var(--acid);bottom:-100px;right:8%;animation-delay:3.5s}
+.o3{width:280px;height:280px;background:var(--electric);top:35%;right:-60px;animation-delay:5.5s}
+@keyframes op{0%,100%{transform:scale(1)}50%{transform:scale(1.12) translate(12px,-12px)}}
+.hero-c{position:relative;z-index:2;padding:0 32px 52px;max-width:1080px}
+.hero-eye{font-size:10px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;opacity:0;animation:fu .5s .1s forwards}
+.hero-h1{font-family:var(--fd);font-size:clamp(68px,13vw,172px);line-height:.88;letter-spacing:2px;color:var(--white);margin-bottom:18px;opacity:0;animation:fu .5s .25s forwards}
+.hero-h1 em{font-family:var(--fi);font-style:italic;color:var(--accent);font-size:.78em}
+.hero-sub{font-size:15px;font-weight:300;line-height:1.72;color:var(--g4);max-width:500px;margin-bottom:28px;opacity:0;animation:fu .5s .4s forwards}
+.hero-pills{display:flex;flex-wrap:wrap;gap:7px;opacity:0;animation:fu .5s .55s forwards}
+.hpill{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border:1px solid var(--g6);color:var(--g4);cursor:pointer;transition:all .2s}
+.hpill:hover{border-color:var(--accent);color:var(--accent)}
+.hero-scroll{position:absolute;bottom:22px;right:32px;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--g6);writing-mode:vertical-rl;display:flex;align-items:center;gap:10px;opacity:0;animation:fu .5s .7s forwards}
+.hero-scroll::after{content:'';width:1px;height:44px;background:linear-gradient(var(--accent),transparent)}
+@keyframes fu{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* STATS */
+.stats{background:var(--g9);border-top:1px solid var(--g7);border-bottom:1px solid var(--g7);display:flex;overflow-x:auto;scrollbar-width:none}
+.stats::-webkit-scrollbar{display:none}
+.stat{flex:1;min-width:130px;padding:16px 22px;border-right:1px solid var(--g7);flex-shrink:0}
+.stat-n{font-family:var(--fd);font-size:34px;letter-spacing:1px;color:var(--accent);line-height:1}
+.stat-l{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--g5);margin-top:3px}
+
+/* CRONOLOGIA com imagens */
+.cron{position:relative;padding-left:0}
+.era{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid var(--g8);min-height:340px;overflow:hidden;transition:background .2s}
+.era:hover{background:rgba(255,255,255,.01)}
+.era:nth-child(even){direction:rtl}
+.era:nth-child(even) .era-img,.era:nth-child(even) .era-body{direction:ltr}
+.era-img{position:relative;overflow:hidden;background:var(--g8)}
+.era-img img{width:100%;height:100%;object-fit:cover;filter:grayscale(30%) contrast(1.1);transition:filter .4s,transform .5s}
+.era:hover .era-img img{filter:grayscale(0%) contrast(1.15);transform:scale(1.04)}
+.era-img-overlay{position:absolute;inset:0;background:linear-gradient(to right,transparent 60%,var(--black));pointer-events:none}
+.era:nth-child(even) .era-img-overlay{background:linear-gradient(to left,transparent 60%,var(--black))}
+.era-img-label{position:absolute;bottom:16px;left:16px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.4);background:rgba(0,0,0,.5);padding:3px 8px}
+.era-body{padding:36px 32px;display:flex;flex-direction:column;justify-content:center}
+.era-date{font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--g5);margin-bottom:8px}
+.era-title{font-family:var(--fd);font-size:clamp(22px,2.5vw,34px);letter-spacing:1px;color:var(--white);margin-bottom:12px;line-height:1}
+.era-text{font-size:13px;line-height:1.82;color:var(--g4);margin-bottom:14px}
+.era-text strong{color:var(--white);font-weight:700}
+.era-text em{color:var(--g2);font-style:italic}
+.etags{display:flex;flex-wrap:wrap;gap:5px}
+.etag{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border:1px solid}
+.eto{border-color:rgba(255,69,0,.4);color:var(--accent);background:rgba(255,69,0,.07)}
+.etg{border-color:rgba(170,255,0,.3);color:var(--acid);background:rgba(170,255,0,.05)}
+.etb{border-color:rgba(0,207,255,.3);color:var(--electric);background:rgba(0,207,255,.05)}
+.ety{border-color:rgba(255,184,0,.3);color:var(--gold);background:rgba(255,184,0,.05)}
+.etm{border-color:rgba(255,0,153,.3);color:var(--magenta);background:rgba(255,0,153,.05)}
+@media(max-width:680px){.era{grid-template-columns:1fr}.era-img{height:200px}.era:nth-child(even){direction:ltr}}
+
+/* VERTENTES */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--g8);border:1px solid var(--g8)}
+.vcard{background:var(--g9);padding:26px 22px;position:relative;overflow:hidden;cursor:default;transition:background .15s}
+.vcard:hover{background:var(--g8)}
+.vcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--vc,var(--accent));transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.vcard:hover::before{transform:scaleX(1)}
+.vnum{font-family:var(--fd);font-size:52px;line-height:1;color:var(--g8);margin-bottom:10px;transition:color .2s}
+.vcard:hover .vnum{color:var(--vc,var(--accent))}
+.vicon{font-size:22px;margin-bottom:8px;display:block}
+.vname{font-family:var(--fd);font-size:22px;letter-spacing:1px;color:var(--white);margin-bottom:4px;line-height:1}
+.vperiod{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--vc,var(--accent));margin-bottom:8px;opacity:.8}
+.vdesc{font-size:12.5px;line-height:1.7;color:var(--g5)}
+.vrep{margin-top:10px;padding-top:8px;border-top:1px solid var(--g8);font-size:10px;font-weight:700;color:var(--g6)}
+.vrep span{color:var(--g4);font-weight:400}
+
+/* PESSOAS */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px;background:var(--g8)}
+.pcard{background:var(--black);position:relative;overflow:hidden;aspect-ratio:3/4;cursor:pointer}
+.pcard-img{width:100%;height:100%;object-fit:cover;object-position:center top;filter:grayscale(15%) contrast(1.08);transition:transform .5s,filter .3s;display:block}
+.pcard:hover .pcard-img{transform:scale(1.05);filter:grayscale(0%)}
+.pcard-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:70px;background:var(--g8)}
+.pcard-ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(8,8,8,.98) 0%,rgba(8,8,8,.5) 40%,transparent 65%);display:flex;flex-direction:column;justify-content:flex-end;padding:22px;transition:background .3s}
+.pcard:hover .pcard-ov{background:linear-gradient(to top,rgba(8,8,8,1) 0%,rgba(8,8,8,.75) 50%,rgba(8,8,8,.15) 80%)}
+.pcard-vert{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.pcard-nome{font-family:var(--fd);font-size:clamp(24px,3vw,36px);letter-spacing:1px;line-height:1;color:var(--white);margin-bottom:3px}
+.pcard-anos{font-size:10px;color:var(--g5);letter-spacing:.5px;margin-bottom:8px}
+.pcard-bio{font-size:12px;line-height:1.65;color:var(--g2);max-height:0;overflow:hidden;transition:max-height .4s ease}
+.pcard:hover .pcard-bio{max-height:180px}
+.pcard-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;opacity:0;transition:opacity .3s}
+.pcard:hover .pcard-tags{opacity:1}
+.ptag{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border:1px solid rgba(255,69,0,.35);color:var(--accent);background:rgba(255,69,0,.08)}
+
+/* INSTRUMENTOS */
+.ilist{display:flex;flex-direction:column;gap:1px;background:var(--g8)}
+.irow{display:grid;grid-template-columns:260px 1fr 190px;background:var(--g9);transition:background .15s;align-items:stretch}
+.irow:hover{background:var(--g8)}
+.irow-photo{overflow:hidden;background:var(--g8)}
+.irow-photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(25%);transition:filter .35s,transform .4s}
+.irow:hover .irow-photo img{filter:grayscale(0%);transform:scale(1.04)}
+.irow-info{padding:22px 26px;display:flex;flex-direction:column;justify-content:center}
+.irow-name{font-family:var(--fd);font-size:clamp(26px,4vw,46px);letter-spacing:1px;color:var(--white);margin-bottom:4px;line-height:1}
+.irow-origin{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.irow-desc{font-size:13px;line-height:1.75;color:var(--g4);max-width:440px}
+.irow-meta{padding:22px 18px;border-left:1px solid var(--g8);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.irow-vlabel{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--g6);margin-bottom:5px}
+.irow-vtags{display:flex;flex-wrap:wrap;gap:4px}
+.ivtag{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 6px;border:1px solid}
+.ivo{border-color:rgba(255,69,0,.35);color:var(--accent);background:rgba(255,69,0,.07)}
+.ivg{border-color:rgba(170,255,0,.3);color:var(--acid);background:rgba(170,255,0,.05)}
+.ivb{border-color:rgba(0,207,255,.3);color:var(--electric);background:rgba(0,207,255,.05)}
+.ivy{border-color:rgba(255,184,0,.3);color:var(--gold);background:rgba(255,184,0,.05)}
+.ivm{border-color:rgba(255,0,153,.3);color:var(--magenta);background:rgba(255,0,153,.05)}
+@media(max-width:700px){.irow{grid-template-columns:1fr}.irow-meta{border-left:none;border-top:1px solid var(--g8)}}
+
+/* INDICA MAP */
+#lmap{height:500px;filter:grayscale(20%) contrast(1.1);display:block}
+.indica-filters{background:var(--g9);border-bottom:1px solid var(--g7);padding:12px 20px;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.ifilter{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 11px;border:1px solid var(--g7);color:var(--g5);cursor:pointer;transition:all .15s;background:none;font-family:inherit}
+.ifilter.on,.ifilter:hover{border-color:var(--accent);color:var(--accent)}
+.indica-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1px;background:var(--g8);margin-top:1px}
+.icard{background:var(--g9);padding:18px 20px;border-top:2px solid var(--ic,var(--accent))}
+.icard-name{font-family:var(--fd);font-size:19px;letter-spacing:.5px;color:var(--white);margin-bottom:2px}
+.icard-vert{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ic,var(--accent));margin-bottom:6px}
+.icard-addr{font-size:12px;color:var(--g4);margin-bottom:4px}
+.icard-hora{font-size:11px;font-weight:700;color:var(--g5)}
+.icard-desc{font-size:11.5px;color:var(--g5);margin-top:7px;line-height:1.6}
+
+/* DADOS */
+.dados-top{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--g8)}
+.dado{background:var(--g9);padding:28px 26px;border-top:2px solid var(--dc,var(--accent))}
+.dado-n{font-family:var(--fd);font-size:clamp(42px,6vw,62px);line-height:1;color:var(--dc,var(--accent));margin-bottom:6px}
+.dado-l{font-size:11px;font-weight:700;color:var(--g5);letter-spacing:.5px}
+.dado-f{font-size:10px;color:var(--g7);margin-top:5px;font-style:italic}
+.dados-text{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--g8);margin-top:1px}
+.dtcard{background:var(--g9);padding:26px 22px}
+.dtcard-t{font-family:var(--fd);font-size:19px;letter-spacing:.5px;color:var(--white);margin-bottom:9px}
+.dtcard-b{font-size:13px;color:var(--g4);line-height:1.8}
+.dtcard-b strong{color:var(--white)}
+@media(max-width:640px){.dados-top,.dados-text{grid-template-columns:1fr}}
+
+/* VÍDEOS */
+.vbanner{background:var(--accent);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.vbanner-t{font-family:var(--fd);font-size:24px;letter-spacing:1px;color:var(--black)}
+.vbanner-s{font-size:10px;color:rgba(0,0,0,.6);margin-top:2px}
+.btn-add{background:var(--black);color:var(--accent);font-family:var(--fb);font-weight:700;font-size:11px;letter-spacing:2px;text-transform:uppercase;padding:9px 18px;border:none;cursor:pointer;transition:background .2s;flex-shrink:0}
+.btn-add:hover{background:var(--g8)}
+.video-section-label{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--g5);padding:16px 22px;border-bottom:1px solid var(--g8)}
+.vgrid-videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--g8)}
+.vcard-v{background:var(--g9);overflow:hidden}
+.vcard-thumb{aspect-ratio:16/9;background:var(--g8);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer}
+.vcard-thumb video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.vph{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--g7)}
+.vph-ico{font-size:34px}
+.vph-txt{font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--g6)}
+.vplay-btn{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(255,69,0,.92);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;pointer-events:none;transition:transform .2s,opacity .2s}
+.vcard-thumb:hover .vplay-btn{transform:scale(1.1)}
+.vcard-meta{padding:13px 17px}
+.vcard-title{font-family:var(--fd);font-size:17px;letter-spacing:.5px;color:var(--white);margin-bottom:2px}
+.vcard-sub{font-size:10px;color:var(--g5);letter-spacing:.5px}
+.doc-slot{background:var(--g9);border:2px dashed var(--g7);min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:36px;grid-column:1/-1}
+.doc-ico{font-size:44px}
+.doc-t{font-family:var(--fd);font-size:26px;letter-spacing:1px;color:var(--white)}
+.doc-s{font-size:12px;color:var(--g5);max-width:340px;line-height:1.6}
+
+/* ENTREVISTAS */
+.ent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;background:var(--g8)}
+.ent-card{background:var(--g9);padding:24px 22px;border-left:3px solid var(--ent-c,var(--accent))}
+.ent-nome{font-family:var(--fd);font-size:20px;letter-spacing:.5px;color:var(--white);margin-bottom:2px}
+.ent-info{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ent-c,var(--accent));margin-bottom:10px}
+.ent-trecho{font-size:13.5px;line-height:1.78;color:var(--g4);font-style:italic;border-left:2px solid var(--g7);padding-left:12px;margin-bottom:10px}
+.ent-trecho::before{content:'"';font-family:var(--fi);font-size:28px;color:var(--ent-c,var(--accent));line-height:.5;display:block;margin-bottom:4px}
+.ent-contexto{font-size:11px;color:var(--g6)}
+.ent-upload-area{border:2px dashed var(--g7);padding:32px;text-align:center;margin-bottom:1px;background:var(--g9);cursor:pointer;transition:border-color .2s}
+.ent-upload-area:hover{border-color:var(--accent)}
+.ent-upload-ico{font-size:36px;display:block;margin-bottom:10px}
+.ent-upload-txt{font-size:13px;font-weight:700;color:var(--g4)}
+.ent-upload-sub{font-size:11px;color:var(--g6);margin-top:4px}
+.ent-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;text-align:left}
+.ent-input{background:var(--g8);border:1px solid var(--g7);color:var(--white);font-family:var(--fb);font-size:13px;padding:10px 14px;width:100%;transition:border-color .2s;outline:none}
+.ent-input:focus{border-color:var(--accent)}
+.ent-input::placeholder{color:var(--g6)}
+.ent-input.full{grid-column:1/-1}
+.btn-save-ent{background:var(--accent);color:var(--black);font-family:var(--fb);font-weight:700;font-size:11px;letter-spacing:2px;text-transform:uppercase;padding:10px 22px;border:none;cursor:pointer;transition:background .2s;margin-top:6px;grid-column:1/-1}
+.btn-save-ent:hover{background:#ff6030}
+
+/* REVISTA */
+.rev-cover{
+  background:linear-gradient(135deg,var(--g9) 0%,var(--g8) 100%);
+  border:1px solid var(--g7);
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:0;min-height:480px;overflow:hidden;
+  margin-bottom:1px;
+}
+.rev-cover-left{
+  background:var(--accent);
+  display:flex;flex-direction:column;
+  justify-content:space-between;
+  padding:40px;
+}
+.rev-cover-ed{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(0,0,0,.5)}
+.rev-cover-title{font-family:var(--fd);font-size:clamp(52px,6vw,80px);line-height:.9;letter-spacing:1px;color:var(--black);margin:16px 0}
+.rev-cover-sub{font-size:13px;color:rgba(0,0,0,.65);font-weight:500;line-height:1.5}
+.rev-cover-right{padding:40px;display:flex;flex-direction:column;justify-content:space-between}
+.rev-cover-chamadas{display:flex;flex-direction:column;gap:0}
+.rev-chamada{padding:14px 0;border-bottom:1px solid var(--g7);display:flex;gap:12px;align-items:flex-start}
+.rev-chamada-num{font-family:var(--fd);font-size:28px;color:var(--accent);line-height:1;flex-shrink:0;width:36px}
+.rev-chamada-txt{font-size:13px;line-height:1.5;color:var(--g2)}
+.rev-chamada-txt strong{color:var(--white);display:block;font-family:var(--fd);font-size:15px;letter-spacing:.5px;margin-bottom:2px}
+.rev-badges{display:flex;flex-wrap:wrap;gap:5px}
+.rev-badge{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;background:var(--g8);border:1px solid var(--g7);color:var(--g4)}
+.rev-secoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--g8);margin-top:1px}
+.rev-sec{background:var(--g9);padding:24px 22px;cursor:pointer;transition:background .15s}
+.rev-sec:hover{background:var(--g8)}
+.rev-sec-num{font-family:var(--fd);font-size:40px;line-height:1;color:var(--g8);margin-bottom:8px}
+.rev-sec-title{font-family:var(--fd);font-size:20px;letter-spacing:.5px;color:var(--white);margin-bottom:5px}
+.rev-sec-label{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rev-sec-desc{font-size:12.5px;line-height:1.7;color:var(--g5)}
+.rev-sec-items{margin-top:10px;padding-top:8px;border-top:1px solid var(--g8)}
+.rev-sec-item{font-size:11px;color:var(--g6);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.rev-sec-item::before{content:'→ ';color:var(--accent)}
+.rev-download-bar{background:var(--g9);border:1px solid var(--g7);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:1px}
+.rev-dl-txt{font-size:13px;color:var(--g4)}
+.rev-dl-txt strong{color:var(--white)}
+.btn-dl{background:none;border:1px solid var(--accent);color:var(--accent);font-family:var(--fb);font-weight:700;font-size:11px;letter-spacing:2px;text-transform:uppercase;padding:10px 20px;cursor:pointer;transition:all .2s}
+.btn-dl:hover{background:var(--accent);color:var(--black)}
+@media(max-width:640px){.rev-cover{grid-template-columns:1fr}}
+
+/* LIGHTBOX */
+.lb{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.97);flex-direction:column;align-items:center;justify-content:center}
+.lb.open{display:flex}
+.lb-video{width:90vw;max-width:1100px;max-height:80vh;outline:none}
+.lb-close{position:absolute;top:20px;right:24px;font-size:28px;color:var(--g4);cursor:pointer;background:none;border:none;font-family:var(--fb);line-height:1;transition:color .2s}
+.lb-close:hover{color:var(--white)}
+.lb-title{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-family:var(--fd);font-size:18px;letter-spacing:1px;color:rgba(255,255,255,.4);white-space:nowrap}
+
+/* FOOTER */
+.footer{background:var(--g9);border-top:1px solid var(--g8);padding:32px 22px}
+.footer-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px}
+.footer-brand{font-family:var(--fd);font-size:22px;letter-spacing:2px;color:var(--white);margin-bottom:4px}
+.footer-brand span{color:var(--accent)}
+.footer-sub{font-size:11px;color:var(--g5);line-height:1.6}
+.footer-logos{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.footer-logos img{height:38px;object-fit:contain;flex-shrink:0}
+.footer-logos-sep{width:1px;height:30px;background:var(--g7)}
+.footer-bottom{max-width:1080px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--g8);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.footer-bottom span{font-size:10px;color:var(--g7);letter-spacing:.5px}
+
+/* LEAFLET */
+.leaflet-container{background:var(--g9) !important}
+.leaflet-popup-content-wrapper{background:var(--g8);border:1px solid var(--g7);border-radius:0;box-shadow:0 8px 32px rgba(0,0,0,.7)}
+.leaflet-popup-content{margin:13px 15px;font-family:'Space Grotesk',sans-serif}
+.leaflet-popup-tip{background:var(--g8)}
+.leaflet-popup-close-button{color:var(--g5) !important}
+.leaflet-control-zoom a{background:var(--g8) !important;color:var(--white) !important;border-color:var(--g7) !important}
+</style>
+</head>
+<body>
+
+<!-- LIGHTBOX -->
+<div class="lb" id="lb" onclick="closeLB(event)">
+  <button class="lb-close" onclick="closeLB()">✕</button>
+  <video class="lb-video" id="lb-video" controls playsinline></video>
+  <div class="lb-title" id="lb-title"></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">O Samba <span>Lá de Casa</span></div>
+  <div class="nav-links">
+    <button class="nb on"  onclick="go('home',this)">Início</button>
+    <button class="nb" onclick="go('cron',this)">Cronologia</button>
+    <button class="nb" onclick="go('vert',this)">Vertentes</button>
+    <button class="nb" onclick="go('pess',this)">Pessoas</button>
+    <button class="nb" onclick="go('inst',this)">Instrumentos</button>
+    <button class="nb" onclick="go('indica',this)">Indica SP</button>
+    <button class="nb" onclick="go('revista',this)">Revista</button>
+    <button class="nb" onclick="go('dados',this)">SP em Dados</button>
+    <button class="nb" onclick="go('videos',this)">Vídeos</button>
+    <button class="nb" onclick="go('entrevistas',this)">Entrevistas</button>
+  </div>
+  <div class="nav-logos">
+    <img src="assets/image_1.jpg" alt="Prefeitura de São Paulo"/>
+    <div class="nav-logos-sep"></div>
+    <img src="assets/image_1.jpg" alt="VAI"/>
+  </div>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div class="pg on" id="pg-home">
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-orb o1"></div><div class="hero-orb o2"></div><div class="hero-orb o3"></div>
+    <div class="hero-c">
+      <div class="hero-eye">São Paulo · Acervo Histórico · Programa VAI · @indicasamba</div>
+      <h1 class="hero-h1">O Samba<br><em>Lá de Casa</em></h1>
+      <p class="hero-sub">Do batuque africano nas fazendas do interior paulista às rodas nas periferias da maior metrópole da América Latina. Trezentos anos de memória, resistência e identidade negra.</p>
+      <div class="hero-pills">
+        <span class="hpill">🥁 Samba de Bumbo</span><span class="hpill">💃 Umbigada</span><span class="hpill">🌿 Catimbó</span>
+        <span class="hpill">⭕ Samba de Roda</span><span class="hpill">🎵 Samba Rock</span><span class="hpill">🔥 Jongo</span>
+        <span class="hpill">🕯 Terreiro</span><span class="hpill">🎭 Enredo</span>
+      </div>
+    </div>
+    <div class="hero-scroll">Scroll</div>
+  </section>
+  <div class="stats">
+    <div class="stat"><div class="stat-n">300+</div><div class="stat-l">Anos de história</div></div>
+    <div class="stat"><div class="stat-n">8</div><div class="stat-l">Vertentes mapeadas</div></div>
+    <div class="stat"><div class="stat-n">96</div><div class="stat-l">Escolas de samba</div></div>
+    <div class="stat"><div class="stat-n">70+</div><div class="stat-l">Rodas ativas / semana</div></div>
+    <div class="stat"><div class="stat-n">1930</div><div class="stat-l">Fundação Vai-Vai</div></div>
+    <div class="stat"><div class="stat-n">2014</div><div class="stat-l">Bumbo: Patrimônio Estadual</div></div>
+  </div>
+  <div class="wrap">
+    <div class="slabel">Programa VAI · Prefeitura de São Paulo</div>
+    <h2 class="stitle">O <span>Projeto</span></h2>
+    <div class="rule"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start">
+      <div>
+        <p style="font-size:15px;line-height:1.85;color:var(--g4);margin-bottom:18px"><strong style="color:var(--white)">O Samba Lá de Casa</strong> é um projeto de pesquisa, documentação e difusão cultural financiado pelo <strong style="color:var(--accent)">Programa VAI — Valorização de Iniciativas Culturais</strong> da Prefeitura de São Paulo.</p>
+        <p style="font-size:15px;line-height:1.85;color:var(--g4);margin-bottom:18px">Nasce do desejo de construir um acervo histórico do samba paulistano — circulando pelas rodas de samba da cidade, captando imagens e depoimentos de sambistas, mestres, guardiões e novas gerações.</p>
+        <p style="font-size:15px;line-height:1.85;color:var(--g4)">O resultado será um <strong style="color:var(--white)">documentário</strong>, uma <strong style="color:var(--white)">revista ilustrada</strong> e este espaço digital — memória viva da cultura negra que construiu São Paulo.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:1px;background:var(--g8)">
+        <div style="background:var(--g9);padding:18px 20px;border-left:3px solid var(--accent)"><div style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;color:var(--accent);margin-bottom:4px">Pesquisa de Campo</div><p style="font-size:12px;line-height:1.7;color:var(--g4)">Circulação pelas principais rodas de SP, captação de depoimentos e imagens de sambistas e mestres.</p></div>
+        <div style="background:var(--g9);padding:18px 20px;border-left:3px solid var(--gold)"><div style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;color:var(--gold);margin-bottom:4px">Documentário</div><p style="font-size:12px;line-height:1.7;color:var(--g4)">Produção audiovisual que registra a história, as vertentes e os guardiões do samba paulistano.</p></div>
+        <div style="background:var(--g9);padding:18px 20px;border-left:3px solid var(--acid)"><div style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;color:var(--acid);margin-bottom:4px">Acervo Digital</div><p style="font-size:12px;line-height:1.7;color:var(--g4)">Este site reúne pesquisa histórica, mapas, perfis de pessoas e instrumentos e arquivo audiovisual.</p></div>
+        <div style="background:var(--g9);padding:18px 20px;border-left:3px solid var(--electric)"><div style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;color:var(--electric);margin-bottom:4px">Revista Ilustrada</div><p style="font-size:12px;line-height:1.7;color:var(--g4)">Publicação física com linha do tempo, mapas e histórias — distribuída gratuitamente nas rodas.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CRONOLOGIA com imagens ══ -->
+<div class="pg" id="pg-cron">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">História Completa</div>
+    <h2 class="stitle">Cronologia do<br><span>Samba Paulistano</span></h2>
+    <p class="sdeck">A história do samba paulistano é inseparável da história da população negra em São Paulo. Trezentos anos de resistência cultural — da umbigada no interior às rodas nas periferias.</p>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Piracicaba_Engenho_Central_04_2006_001.jpg/800px-Piracicaba_Engenho_Central_04_2006_001.jpg" alt="Interior Paulista" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">Interior Paulista · Séc. XVIII–XIX</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">Séculos XVIII e XIX</div>
+      <div class="era-title">Matrizes Africanas e o Samba Rural Paulista</div>
+      <div class="era-text">Populações negras escravizadas no interior paulista mantinham vivas práticas africanas por meio do <strong>batuque</strong>, do <strong>jongo</strong> e da <strong>umbigada</strong> — gesto simbólico de pertencimento comunitário. O batuque de umbigada (tambu ou caiumba), de origem bantu, floresceu em <strong>Piracicaba, Tietê, Campinas, Itu e Sorocaba</strong>. <strong>Bom Jesus de Pirapora</strong> era o grande polo de troca cultural. Era cultura vivida, não espetáculo — resistência em forma de dança e ritmo.</div>
+      <div class="etags"><span class="etag eto">🥁 Samba de Bumbo</span><span class="etag etg">💃 Umbigada</span><span class="etag ety">🔥 Jongo</span><span class="etag etb">🌿 Catimbó</span></div>
+    </div>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Largo_do_Paissandu_-_S%C3%A3o_Paulo_-_Brazil.jpg/800px-Largo_do_Paissandu_-_S%C3%A3o_Paulo_-_Brazil.jpg" alt="São Paulo Centro" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">São Paulo · Pós-Abolição</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">1888 — Início do Séc. XX</div>
+      <div class="era-title">Abolição, Migração e o Samba Chega à Capital</div>
+      <div class="era-text">Com a abolição de 1888, sem políticas de inclusão, a população negra migrou para SP levando suas práticas culturais. Passou a ocupar <strong>Barra Funda, Bixiga, Brás e Lavapés</strong>. A polícia chamava de <em>vadiagem</em> e prendia sambistas — mas o samba resistiu nos quintais e cortiços. No <strong>Largo da Banana</strong> (Barra Funda), <strong>Dionísio Barbosa</strong> fundou em 1914 o Grupo Carnavalesco Barra Funda — semente de tudo que viria depois.</div>
+      <div class="etags"><span class="etm">⚖ Repressão Policial</span><span class="etag eto">📍 Barra Funda</span><span class="etag eto">📍 Bixiga</span><span class="etag ety">✍ Dionísio Barbosa</span></div>
+    </div>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Vai-Vai_carnaval_sao_paulo.jpg/800px-Vai-Vai_carnaval_sao_paulo.jpg" alt="Vai-Vai Carnaval" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">Cordões e Escolas · 1910–1930</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">1910 — 1930</div>
+      <div class="era-title">Cordões Carnavalescos e Organização Comunitária</div>
+      <div class="era-text">Os <strong>cordões carnavalescos</strong> organizados pela comunidade negra eram espaços de resistência em uma cidade que reprimia o samba. O <strong>Cordão da Barra Funda</strong> (semente do Camisa Verde e Branco) e o <strong>Vai-Vai</strong> (fundado em 1930 no Bixiga) são os pilares desse período. Mais do que carnaval — eram espaços comunitários de cuidado mútuo, pertencimento e manutenção da cultura negra em SP.</div>
+      <div class="etags"><span class="etag ety">🎭 Cordão Barra Funda</span><span class="etag eto">🎭 Vai-Vai · 1930</span><span class="etag etg">🎭 Camisa Verde e Branco</span></div>
+    </div>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Geraldo_Filme_-_O_Paulistano.jpg/600px-Geraldo_Filme_-_O_Paulistano.jpg" alt="Geraldo Filme" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">Geraldo Filme · Cronista do Samba</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">1927 — 1960</div>
+      <div class="era-title">Geraldo Filme e a Identidade Negra Paulistana</div>
+      <div class="era-text">Nascido em 1927, <strong>Geraldo Filme</strong> é o maior cronista do samba paulistano. Canta a cidade e suas contradições: o racismo cotidiano, a demolição de bairros negros, o apagamento histórico. <em>"Bixiga em Festa"</em>, <em>"Nega do Cabelo Duro"</em>, <em>"Tradição"</em> — documentos históricos em forma de música. Seu contemporâneo <strong>Adoniran Barbosa</strong> canta os cortiços com humor e poesia: <em>"Trem das Onze"</em>, <em>"Saudosa Maloca"</em>. Juntos definem a identidade sonora de São Paulo.</div>
+      <div class="etags"><span class="etag eto">✍ Geraldo Filme (1927–1995)</span><span class="etag ety">✍ Adoniran Barbosa (1910–1982)</span></div>
+    </div>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Jongo_dancers.jpg/800px-Jongo_dancers.jpg" alt="Jongo" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">Urbanização · Periferias · 1960–1980</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">1960 — 1980</div>
+      <div class="era-title">Urbanização, Apagamento e o Samba Rock</div>
+      <div class="era-text">Bairros negros históricos são demolidos. A população negra é expulsa para as periferias. O samba acompanha esse deslocamento. Geraldo Filme denuncia o apagamento em suas músicas. Nos <strong>bailes black</strong> da Zona Leste e Sul, o samba encontra o soul americano e nasce o <strong>samba rock</strong> — dança de par com gingado sincopado, criada pela periferia paulistana para a periferia paulistana. Uma identidade própria, distinta do carioca.</div>
+      <div class="etags"><span class="etm">🏚 Demolição de bairros negros</span><span class="etag etb">🎵 Samba Rock nasce</span><span class="etag etg">📍 Bailes Black ZL/ZS</span></div>
+    </div>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Samba_rock_dancing.jpg/800px-Samba_rock_dancing.jpg" alt="Samba Rock" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">Periferias de SP · 1980–2000</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">1980 — 2000</div>
+      <div class="era-title">Periferias: Novo Coração do Samba Paulistano</div>
+      <div class="era-text"><strong>Capão Redondo, Cidade Tiradentes, Guaianases, São Mateus, Perus</strong> — a periferia torna-se o novo coração do samba. Mestres como <strong>Carlão do Peruche</strong>, <strong>Seu Nenê da Vila Matilde</strong> e <strong>Dona Inah</strong> transmitem saberes de geração em geração. <strong>Leci Brandão</strong>, nascida na Barra Funda, torna-se a maior voz do samba paulistano — levando a identidade negra de SP para o Brasil inteiro.</div>
+      <div class="etags"><span class="etag eto">✍ Leci Brandão</span><span class="etag ety">✍ Carlão do Peruche</span><span class="etag etg">✍ Seu Nenê da Vila Matilde</span></div>
+    </div>
+  </div>
+
+  <div class="era">
+    <div class="era-img">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Roda_de_samba_paulistana.jpg/800px-Roda_de_samba_paulistana.jpg" alt="Roda contemporânea" onerror="this.parentElement.style.background='#1A1A1A'"/>
+      <div class="era-img-overlay"></div>
+      <div class="era-img-label">Retomada Contemporânea · 2000–Hoje</div>
+    </div>
+    <div class="era-body">
+      <div class="era-date">2000 — Hoje</div>
+      <div class="era-title">Retomada, Rodas e O Samba Lá de Casa</div>
+      <div class="era-text">O <strong>Quilombaque</strong> (Perus) e o <strong>Samba da Vela</strong> (Santo Amaro, desde 2000) tornam-se referências. Em 2014, o <strong>Samba de Bumbo</strong> é reconhecido como Patrimônio Imaterial Estadual. Em 2022, a escultura de <strong>Geraldo Filme</strong> é inaugurada no Memorial da América Latina, no local do antigo Largo da Banana. Novas gerações reconhecem o samba como instrumento de identidade e resistência. É nesse contexto que nasce <strong>O Samba Lá de Casa</strong>.</div>
+      <div class="etags"><span class="etag etg">🏛 Quilombaque</span><span class="etag ety">🎵 Samba da Vela</span><span class="etag etb">🎬 O Samba Lá de Casa</span><span class="etag eto">📱 @indicasamba</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VERTENTES ══ -->
+<div class="pg" id="pg-vert">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">Diversidade Cultural</div>
+    <h2 class="stitle">As <span>Vertentes</span><br>do Samba Paulistano</h2>
+    <p class="sdeck">O samba não é um — é muitos. Cada vertente tem sua origem, função social, instrumental e forma de resistir.</p>
+  </div>
+  <div class="vgrid">
+    <div class="vcard" style="--vc:var(--accent)"><div class="vnum">01</div><span class="vicon">🥁</span><div class="vname">Samba de Bumbo</div><div class="vperiod">Séc. XIX · Interior Paulista · Patrimônio Imaterial 2014</div><div class="vdesc">O samba rural paulista por excelência. O bumbo artesanal marca o tempo com som grave e profundo. Floresceu em Piracicaba, Tietê, Campinas, Itu e Sorocaba. Cultura vivida, não espetáculo.</div><div class="vrep">Rep: <span>Mestre Antônio Carlos Ferraz · Filhos da Quadra · Batuque de Umbigada (Piracicaba, Tietê, Capivari)</span></div></div>
+    <div class="vcard" style="--vc:var(--gold)"><div class="vnum">02</div><span class="vicon">💃</span><div class="vname">Samba de Umbigada</div><div class="vperiod">Origem Bantu · Séc. XVIII · Tambu / Caiumba</div><div class="vdesc">Toque de umbigos como convite à dança — expressão de pertencimento comunitário. Tradição bantu ligada à filosofia ubuntu: somente se é com o outro. Capivari, Piracicaba e Tietê são os guardiões hoje.</div><div class="vrep">Rep: <span>Batuque de Umbigada · Madrinha Eunice (E.S. Lavapés) · Sr. Toniquinho batuqueiro</span></div></div>
+    <div class="vcard" style="--vc:var(--electric)"><div class="vnum">03</div><span class="vicon">⭕</span><div class="vname">Samba de Roda</div><div class="vperiod">Séc. XIX · Raízes Baianas · Patrimônio UNESCO</div><div class="vdesc">Patrimônio Cultural Imaterial da Humanidade. Canto, palmas e dança em círculo — a roda como espaço sagrado de pertencimento coletivo.</div><div class="vrep">Rep: <span>Samba de Roda de Pirapora · Samba de Roda Dona Aurora (Vinhedo) · Samba da Laje</span></div></div>
+    <div class="vcard" style="--vc:var(--acid)"><div class="vnum">04</div><span class="vicon">🌿</span><div class="vname">Catimbó / Pajelança</div><div class="vperiod">Séc. XVI · Indígena-Africana · Uma das mais antigas religiões brasileiras</div><div class="vdesc">Fusão do xamanismo indígena com o catolicismo popular e influências africanas desde o século XVI. Cantigas rituais em roda, Jurema sagrada e transe mediúnico. Considerado o avô da Umbanda.</div><div class="vrep">Rep: <span>Mestres da Jurema (tradição oral) · Terreiros de Umbanda em SP · CCSP — Roda de Samba</span></div></div>
+    <div class="vcard" style="--vc:var(--gold)"><div class="vnum">05</div><span class="vicon">🔥</span><div class="vname">Jongo / Caxambu</div><div class="vperiod">Período Escravocrata · Povos Bantu</div><div class="vdesc">Dança e canto dos povos bantu. Os "pontos" cantados em linguagem cifrada carregavam mensagens de resistência. Antepassado direto do samba. Atabaque é o instrumento central.</div><div class="vrep">Rep: <span>Quilombaque (Perus) · Urucungos, Puítas e Quijengues (Campinas) · Jongo Capão Redondo</span></div></div>
+    <div class="vcard" style="--vc:var(--accent)"><div class="vnum">06</div><span class="vicon">🕯</span><div class="vname">Samba de Terreiro</div><div class="vperiod">Séc. XIX — Até Hoje · Candomblé · Umbanda</div><div class="vdesc">Praticado nos terreiros de candomblé e umbanda de SP. Une espiritualidade africana e música — o samba não separa o sagrado do cultural. O atabaque chama os orixás.</div><div class="vrep">Rep: <span>Boteco da Dona Tati · Samba da Vela (Santo Amaro) · Terreiros tombados em SP (1990–2019)</span></div></div>
+    <div class="vcard" style="--vc:var(--gold)"><div class="vnum">07</div><span class="vicon">🎭</span><div class="vname">Samba Enredo</div><div class="vperiod">A partir de 1930 · Escolas de Samba Paulistanas</div><div class="vdesc">Nasceu dos cordões carnavalescos da Barra Funda e do Bixiga. As escolas paulistanas guardam a história negra em cada desfile. O Anhembi é seu palco.</div><div class="vrep">Rep: <span>Vai-Vai · Camisa Verde e Branco · Nenê de Vila Matilde · Acadêmicos do Tatuapé · Rosas de Ouro</span></div></div>
+    <div class="vcard" style="--vc:var(--magenta)"><div class="vnum">08</div><span class="vicon">🎵</span><div class="vname">Samba Rock</div><div class="vperiod">Anos 1960–70 · Periferia Paulistana · Patrimônio Cultural</div><div class="vdesc">Fusão do samba com soul e funk americanos, nascida nos bailes black da periferia de SP. Dança de par com gingado sincopado — identidade das periferias paulistanas.</div><div class="vrep">Rep: <span>Bailes Black ZL/ZS · Bar do Baixo · Samba Rock Na Veia · Sirigoela (Bixiga)</span></div></div>
+  </div>
+</div>
+
+<!-- ══ PESSOAS ══ -->
+<div class="pg" id="pg-pess">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">Galeria Histórica</div>
+    <h2 class="stitle">Os Guardiões<br><span>do Samba</span></h2>
+    <p class="sdeck">Passe o mouse (ou toque) para ver a história completa de cada guardião do samba paulistano.</p>
+  </div>
+  <div class="pgrid">
+    <div class="pcard"><img class="pcard-img" src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Geraldo_Filme_-_O_Paulistano.jpg/600px-Geraldo_Filme_-_O_Paulistano.jpg" alt="Geraldo Filme" onerror="this.style.display='none';this.nextSibling.style.display='flex'"/><div class="pcard-ph" style="display:none">🎵</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--accent)">Samba Paulistano · Crônica Social</div><div class="pcard-nome">Geraldo Filme</div><div class="pcard-anos">São Paulo, SP · 1927 — 1995</div><div class="pcard-bio">O maior cronista do samba paulistano. Nascido na Barra Funda, criado no Bixiga. Fundador do Cordão Paulistano da Glória e figura central da Vai-Vai. "Bixiga em Festa", "Nega do Cabelo Duro", "Tradição" — documentos históricos em música. Em 2022 sua escultura foi inaugurada no Memorial da América Latina.</div><div class="pcard-tags"><span class="ptag">Samba Paulistano</span><span class="ptag">Vai-Vai</span><span class="ptag">Memória</span></div></div></div>
+    <div class="pcard"><img class="pcard-img" src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Adoniran_Barbosa.jpg/600px-Adoniran_Barbosa.jpg" alt="Adoniran Barbosa" onerror="this.style.display='none';this.nextSibling.style.display='flex'"/><div class="pcard-ph" style="display:none">🎶</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--gold)">Samba Urbano · Voz dos Cortiços</div><div class="pcard-nome">Adoniran Barbosa</div><div class="pcard-anos">Valinhos, SP · 1910 — 1982</div><div class="pcard-bio">João Rubinato se tornou Adoniran — a voz dos cortiços paulistanos. "Trem das Onze", "Saudosa Maloca", "No Morro da Casa Verde". Seu sotaque caipira-italiano criou um personagem único. O retrato vivo de uma cidade que marginalizava seus habitantes mais pobres.</div><div class="pcard-tags"><span class="ptag" style="color:var(--gold);border-color:rgba(255,184,0,.35);background:rgba(255,184,0,.07)">Samba Urbano</span><span class="ptag" style="color:var(--gold);border-color:rgba(255,184,0,.35);background:rgba(255,184,0,.07)">Cortiços</span></div></div></div>
+    <div class="pcard"><img class="pcard-img" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Dona_Ivone_Lara.jpg/600px-Dona_Ivone_Lara.jpg" alt="Dona Ivone Lara" onerror="this.style.display='none';this.nextSibling.style.display='flex'"/><div class="pcard-ph" style="display:none">🌹</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--magenta)">Dama do Samba · Jongo · Terreiro</div><div class="pcard-nome">Dona Ivone Lara</div><div class="pcard-anos">Rio de Janeiro, RJ · 1922 — 2018</div><div class="pcard-bio">Enfermeira, assistente social e a primeira mulher a assinar samba-enredo (Império Serrano, 1965). Neta de jongueiros escravizados. Trabalhou 30 anos com Nise da Silveira usando música para tratar pacientes. "Sonho Meu", "Sorriso Negro", "Acreditar".</div><div class="pcard-tags"><span class="ptag" style="color:var(--magenta);border-color:rgba(255,0,153,.35);background:rgba(255,0,153,.07)">Dama do Samba</span><span class="ptag" style="color:var(--magenta);border-color:rgba(255,0,153,.35);background:rgba(255,0,153,.07)">Pioneira</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#150800,#220D00)">🎤</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--accent)">Samba Paulistano · Ativismo Negro</div><div class="pcard-nome">Leci Brandão</div><div class="pcard-anos">São Paulo, SP · 1944 — presente</div><div class="pcard-bio">A maior voz do samba paulistano. Nascida na Barra Funda, é a sambista que mais identificou e exaltou a identidade negra de SP. Primeira mulher a presidir escola de samba em SP. "Samba Paulistano", "Só Deus Sabe" — música que celebra e denuncia ao mesmo tempo.</div><div class="pcard-tags"><span class="ptag">Samba Paulistano</span><span class="ptag">Pioneira</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#0A1200,#0D1A00)">🎤</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--acid)">Madrinha do Samba</div><div class="pcard-nome">Beth Carvalho</div><div class="pcard-anos">Rio de Janeiro, RJ · 1946 — 2019</div><div class="pcard-bio">Fundamental para o ressurgimento do samba de raiz nos anos 1970. Revelou Zeca Pagodinho e o Fundo de Quintal. Gravou clássicos do samba paulistano e foi decisiva para a valorização do samba autêntico no Brasil.</div><div class="pcard-tags"><span class="ptag" style="color:var(--acid);border-color:rgba(170,255,0,.3);background:rgba(170,255,0,.05)">Madrinha do Samba</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#100A00,#1A1200)">💎</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--gold)">Pagode · Samba de Raiz</div><div class="pcard-nome">Jovelina Pérola Negra</div><div class="pcard-anos">Rio de Janeiro, RJ · 1944 — 1998</div><div class="pcard-bio">Voz grave e poderosa num universo de vozes agudas — identidade inconfundível. Amada nas rodas de SP. Morte prematura em 1998 deixou vazio imenso no samba. "Andar com Fé" e "Adivinha" são seus marcos eternos.</div><div class="pcard-tags"><span class="ptag" style="color:var(--gold);border-color:rgba(255,184,0,.3);background:rgba(255,184,0,.05)">Pagode</span><span class="ptag" style="color:var(--gold);border-color:rgba(255,184,0,.3);background:rgba(255,184,0,.05)">Ícone</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#001208,#001A0A)">🌺</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--acid)">Samba Paulistano · Guardiã</div><div class="pcard-nome">Eliana de Lima</div><div class="pcard-anos">São Paulo, SP</div><div class="pcard-bio">Sambista, compositora e guardiã do samba paulistano de raiz. Representa a tradição feminina no samba paulistano. Sua trajetória une samba de terreiro, tradição dos bairros históricos e a luta pelo reconhecimento das mulheres negras como pilares da cultura sambista.</div><div class="pcard-tags"><span class="ptag" style="color:var(--acid);border-color:rgba(170,255,0,.3);background:rgba(170,255,0,.05)">Guardiã</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#150800,#200D00)">🥁</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--accent)">Samba de Raiz · Zona Norte</div><div class="pcard-nome">Carlão do Peruche</div><div class="pcard-anos">São Paulo, SP · O Último Cardeal</div><div class="pcard-bio">"O último cardeal do samba paulistano." Ligado ao bairro do Peruche (Zona Norte), manteve viva por décadas a tradição das rodas comunitárias. Era referência de todos que queriam aprender o samba do jeito certo — com alma, raiz e memória.</div><div class="pcard-tags"><span class="ptag">Guardião</span><span class="ptag">Zona Norte</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#0D0014,#160020)">🎵</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--magenta)">Percussão · Mestre</div><div class="pcard-nome">Osvaldinho da Cuíca</div><div class="pcard-anos">São Paulo, SP</div><div class="pcard-bio">Dos maiores percussionistas e compositores do samba paulistano. Mestre da cuíca, fundamental para a identidade rítmica do samba de SP. Participou de inúmeras gravações históricas que definiram o som paulistano.</div><div class="pcard-tags"><span class="ptag" style="color:var(--magenta);border-color:rgba(255,0,153,.3);background:rgba(255,0,153,.05)">Cuíca</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#001414,#001E1E)">🏮</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--electric)">Patriarca do Samba Paulistano</div><div class="pcard-nome">Dionísio Barbosa</div><div class="pcard-anos">São Paulo, SP · 1891 — 1977</div><div class="pcard-bio">O patriarca do samba paulistano. No Largo da Banana (Barra Funda), fundou em 1914 o Grupo Carnavalesco Barra Funda — semente de tudo que viria depois. Elo entre as tradições do interior paulista e as primeiras rodas da capital.</div><div class="pcard-tags"><span class="ptag" style="color:var(--electric);border-color:rgba(0,207,255,.3);background:rgba(0,207,255,.05)">Patriarca</span></div></div></div>
+    <div class="pcard"><img class="pcard-img" src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Jorge_Ben_Jor_2014_%28cropped%29.jpg/600px-Jorge_Ben_Jor_2014_%28cropped%29.jpg" alt="Jorge Ben Jor" onerror="this.style.display='none';this.nextSibling.style.display='flex'"/><div class="pcard-ph" style="display:none">🎸</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--magenta)">Samba Rock · Bailes Black</div><div class="pcard-nome">Jorge Ben Jor</div><div class="pcard-anos">Rio de Janeiro, RJ · 1939 — presente</div><div class="pcard-bio">Pai do samba rock — gênero que encontrou nas periferias paulistanas seu público mais apaixonado nos anos 1970. "Mas que Nada", "País Tropical", "Taj Mahal" embalaram os bailes black de SP.</div><div class="pcard-tags"><span class="ptag" style="color:var(--magenta);border-color:rgba(255,0,153,.3);background:rgba(255,0,153,.05)">Samba Rock</span></div></div></div>
+    <div class="pcard"><div class="pcard-ph" style="background:linear-gradient(135deg,#100800,#1A1000)">🎤</div><div class="pcard-ov"><div class="pcard-vert" style="color:var(--gold)">Samba Enredo · Zona Leste</div><div class="pcard-nome">Seu Nenê da Vila Matilde</div><div class="pcard-anos">São Paulo, SP · Fundador Nenê de Vila Matilde</div><div class="pcard-bio">Ícone do carnaval paulistano e fundador da Escola de Samba Nenê de Vila Matilde (Zona Leste). Uma das pioneiras do samba organizado da Zona Leste — que hoje lidera com 24 escolas de samba.</div><div class="pcard-tags"><span class="ptag" style="color:var(--gold);border-color:rgba(255,184,0,.3);background:rgba(255,184,0,.05)">Samba Enredo</span><span class="ptag" style="color:var(--gold);border-color:rgba(255,184,0,.3);background:rgba(255,184,0,.05)">Zona Leste</span></div></div></div>
+  </div>
+</div>
+
+<!-- ══ INSTRUMENTOS ══ -->
+<div class="pg" id="pg-inst">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">Patrimônio Sonoro</div>
+    <h2 class="stitle">Instrumentos<br><span>e Histórias</span></h2>
+    <p class="sdeck">Cada instrumento carrega séculos de resistência. Cada toque é um ato político e cultural.</p>
+  </div>
+  <div class="ilist">
+    <div class="irow"><div class="irow-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Pandeiro_brasileiro.jpg/600px-Pandeiro_brasileiro.jpg" alt="Pandeiro" onerror="this.parentElement.style.background='#1A1A1A'"/></div><div class="irow-info"><div class="irow-name">Pandeiro</div><div class="irow-origin" style="color:var(--accent)">Portugal + África · Reinventado no Brasil</div><div class="irow-desc">O pandeiro brasileiro é único no mundo — sua platinela metálica e técnica foram reinventadas no samba. O instrumento mais versátil: mantém o tempo e cria variações rítmicas ao mesmo tempo. João da Baiana usava-o como "documento de trabalho" para escapar de prisões por vadiagem — um instrumento que virou escudo de resistência.</div></div><div class="irow-meta"><div><div class="irow-vlabel">Vertentes</div><div class="irow-vtags"><span class="ivtag ivo">Samba de Roda</span><span class="ivtag ivg">Terreiro</span><span class="ivtag ivy">Enredo</span><span class="ivtag ivm">Samba Rock</span></div></div></div></div>
+    <div class="irow"><div class="irow-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Samba_de_bumbo_paulista.jpg/600px-Samba_de_bumbo_paulista.jpg" alt="Bumbo" onerror="this.parentElement.style.background='#1A1A1A'"/></div><div class="irow-info"><div class="irow-name">Bumbo</div><div class="irow-origin" style="color:var(--acid)">Tradição Rural Paulista · Séc. XIX · Patrimônio Imaterial 2014</div><div class="irow-desc">O coração do samba rural paulistano. Feito artesanalmente de madeira e couro animal, tocado com o "macete". Seu som grave e profundo ecoa pelos terreiros do interior de SP. Diferencia o samba paulistano: mais pesado, mais terra, mais raiz.</div></div><div class="irow-meta"><div><div class="irow-vlabel">Vertentes</div><div class="irow-vtags"><span class="ivtag ivg">Samba de Bumbo</span><span class="ivtag ivg">Samba Rural</span><span class="ivtag ivo">Umbigada</span></div></div></div></div>
+    <div class="irow"><div class="irow-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Cavaquinho.jpg/600px-Cavaquinho.jpg" alt="Cavaquinho" onerror="this.parentElement.style.background='#1A1A1A'"/></div><div class="irow-info"><div class="irow-name">Cavaquinho</div><div class="irow-origin" style="color:var(--electric)">Portugal · Reinventado no Brasil</div><div class="irow-desc">A base harmônica da roda de samba. Suas quatro cordas de aço criam o "cheiro do samba". Dona Ivone Lara aprendeu cavaquinho com os tios da roda de Pixinguinha e Donga. A levada sincopada do cavaquinho é a espinha dorsal rítmica do samba.</div></div><div class="irow-meta"><div><div class="irow-vlabel">Vertentes</div><div class="irow-vtags"><span class="ivtag ivo">Samba de Roda</span><span class="ivtag ivg">Terreiro</span><span class="ivtag ivy">Choro</span></div></div></div></div>
+    <div class="irow"><div class="irow-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Cuica.jpg/600px-Cuica.jpg" alt="Cuíca" onerror="this.parentElement.style.background='#1A1A1A'"/></div><div class="irow-info"><div class="irow-name">Cuíca</div><div class="irow-origin" style="color:var(--accent)">África Central (Mbânza) · Povos Bantu</div><div class="irow-desc">O instrumento mais expressivo do samba. Seu som — que imita choro, gemido ou risada — é produzido por bambu friccionado internamente na pele. Veio da África Central com os escravizados bantu. É quase um instrumento que "conversa" com o cantor durante a roda.</div></div><div class="irow-meta"><div><div class="irow-vlabel">Vertentes</div><div class="irow-vtags"><span class="ivtag ivo">Samba de Roda</span><span class="ivtag ivy">Enredo</span><span class="ivtag ivg">Raiz Africana</span></div></div></div></div>
+    <div class="irow"><div class="irow-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Atabaques_na_Bahia.jpg/600px-Atabaques_na_Bahia.jpg" alt="Atabaque" onerror="this.parentElement.style.background='#1A1A1A'"/></div><div class="irow-info"><div class="irow-name">Atabaque</div><div class="irow-origin" style="color:var(--magenta)">África Ocidental · Instrumento Sagrado · Rum, Rumpi e Lé</div><div class="irow-desc">O tambor sagrado do candomblé e da umbanda. Nos terreiros de SP, chama os orixás. Tocar atabaque em terreiro é ofício espiritual transmitido de geração em geração — não se aprende em escola, aprende-se vivendo. No jongo, chama os ancestrais.</div></div><div class="irow-meta"><div><div class="irow-vlabel">Vertentes</div><div class="irow-vtags"><span class="ivtag ivm">Terreiro</span><span class="ivtag ivm">Candomblé</span><span class="ivtag ivy">Jongo</span><span class="ivtag ivb">Catimbó</span></div></div></div></div>
+    <div class="irow"><div class="irow-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Tamborim.jpg/600px-Tamborim.jpg" alt="Tamborim" onerror="this.parentElement.style.background='#1A1A1A'"/></div><div class="irow-info"><div class="irow-name">Tamborim</div><div class="irow-origin" style="color:var(--gold)">África e Portugal · Fusão Brasileira</div><div class="irow-desc">Pequeno mas devastador. Nas baterias das escolas paulistanas, cria o "teleco-teco" — a célula rítmica que define o samba-enredo. O instrumento mais "comentador" da bateria: responde ao mestre, desafia a caixa, provoca o surdo. Símbolo das baterias da Vai-Vai e do Camisa Verde.</div></div><div class="irow-meta"><div><div class="irow-vlabel">Vertentes</div><div class="irow-vtags"><span class="ivtag ivy">Samba Enredo</span><span class="ivtag ivo">Escolas</span></div></div></div></div>
+  </div>
+</div>
+
+<!-- ══ INDICA SP ══ -->
+<div class="pg" id="pg-indica">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">Guia de Rodas e Territórios</div>
+    <h2 class="stitle">Indica <span>SP</span></h2>
+    <p class="sdeck">Onde o samba acontece em São Paulo agora — rodas, escolas, centros culturais e espaços históricos.</p>
+  </div>
+  <div class="indica-filters">
+    <span style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--g6);margin-right:6px">Filtrar:</span>
+    <button class="ifilter on" onclick="fi('all',this)">Todos</button>
+    <button class="ifilter" onclick="fi('raiz',this)">🥁 Raiz</button>
+    <button class="ifilter" onclick="fi('enredo',this)">🎭 Escolas</button>
+    <button class="ifilter" onclick="fi('rock',this)">🎵 Samba Rock</button>
+    <button class="ifilter" onclick="fi('jongo',this)">🔥 Jongo</button>
+    <button class="ifilter" onclick="fi('cultural',this)">🏛 Cultural</button>
+    <button class="ifilter" onclick="fi('zona-leste',this)">📍 ZL</button>
+    <button class="ifilter" onclick="fi('zona-sul',this)">📍 ZS</button>
+    <button class="ifilter" onclick="fi('zona-norte',this)">📍 ZN</button>
+    <button class="ifilter" onclick="fi('centro',this)">📍 Centro</button>
+  </div>
+  <div id="lmap"></div>
+  <div class="indica-cards" id="icards">
+    <div class="icard" data-cat="raiz centro" style="--ic:var(--accent)"><div class="icard-name">Boteco da Dona Tati</div><div class="icard-vert">Samba de Raiz · Terreiro · Partido Alto</div><div class="icard-addr">📍 Barra Funda</div><div class="icard-hora">⏰ Qui/Sex: 19h30 · Sáb: feijoada + roda</div><div class="icard-desc">Desde 2001. Espaço de resistência cultural afro-brasileira. Samba de terreiro e partido alto. Velha guarda e nova geração.</div></div>
+    <div class="icard" data-cat="raiz zona-sul" style="--ic:var(--accent)"><div class="icard-name">Samba da Vela</div><div class="icard-vert">Samba de Raiz · Terreiro · Partido Alto</div><div class="icard-addr">📍 Santo Amaro · Zona Sul</div><div class="icard-hora">⏰ Mensalmente · @sambadavela</div><div class="icard-desc">Fundado em 2000. Resgata vertentes tradicionais como o samba de terreiro e partido alto. Uma das rodas mais respeitadas da cidade.</div></div>
+    <div class="icard" data-cat="raiz zona-sul" style="--ic:var(--accent)"><div class="icard-name">Samba da Laje</div><div class="icard-vert">Samba de Raiz · Roda Comunitária</div><div class="icard-addr">📍 Vila Santa Catarina · Zona Sul · casa de Dona Generosa</div><div class="icard-hora">⏰ Todo segundo domingo do mês · feijoada</div><div class="icard-desc">Roda íntima e comunitária. Uma das experiências mais autênticas do samba paulistano.</div></div>
+    <div class="icard" data-cat="raiz zona-sul" style="--ic:var(--gold)"><div class="icard-name">Pagode da 27</div><div class="icard-vert">Samba de Raiz · Pagode Autoral</div><div class="icard-addr">📍 Grajaú · Zona Sul</div><div class="icard-hora">⏰ Domingos à tarde · desde 2015</div><div class="icard-desc">Nascido de rodas de amigos no Grajaú. Sambas de raiz autorais e releituras de clássicos. Força criativa da Zona Sul.</div></div>
+    <div class="icard" data-cat="raiz zona-norte" style="--ic:var(--accent)"><div class="icard-name">Samba na Feira · Limão</div><div class="icard-vert">Samba de Raiz · Gratuito · Espaço Público</div><div class="icard-addr">📍 Limão · Zona Norte · feira livre</div><div class="icard-hora">⏰ Todo terceiro domingo do mês · desde 2007 · GRATUITO</div><div class="icard-desc">Roda gratuita em feira livre. Compositores e fãs — samba entre verduras, pastéis e caldo de cana.</div></div>
+    <div class="icard" data-cat="raiz centro" style="--ic:var(--acid)"><div class="icard-name">Samba da Revoada</div><div class="icard-vert">Diversas Vertentes · Coletivo</div><div class="icard-addr">📍 Funilaria Bixiga</div><div class="icard-hora">⏰ Toda segunda · 22h</div><div class="icard-desc">Samba autêntico em diversas vertentes. Convidados especiais frequentes. DJ Vivian Marques nos intervalos.</div></div>
+    <div class="icard" data-cat="raiz centro" style="--ic:var(--accent)"><div class="icard-name">Sirigoela Bixiga</div><div class="icard-vert">Samba de Raiz · Bar Cultural</div><div class="icard-addr">📍 Rua Treze de Maio, 62 · Bixiga</div><div class="icard-hora">⏰ @sirigoelabixiga</div><div class="icard-desc">Bar no coração do Bixiga com programação cultural intensa. Território histórico do samba paulistano.</div></div>
+    <div class="icard" data-cat="rock centro" style="--ic:var(--magenta)"><div class="icard-name">Bar do Baixo</div><div class="icard-vert">Samba Rock · Brasilidades</div><div class="icard-addr">📍 Rua Girassol, 67 · Vila Madalena</div><div class="icard-hora">⏰ Quarta a domingo · @bardobaixo</div><div class="icard-desc">Referência de samba rock para novas gerações. A dança de par que nasceu nos bailes black da periferia.</div></div>
+    <div class="icard" data-cat="raiz centro" style="--ic:var(--electric)"><div class="icard-name">Samba da Paçoca</div><div class="icard-vert">Samba de Roda · GRATUITO</div><div class="icard-addr">📍 Largo da Lapa · Centro</div><div class="icard-hora">⏰ Todo segundo sábado · 16h–22h · GRATUITO</div><div class="icard-desc">Roda gratuita e animada na rua. Uma vez por mês — e sempre lota.</div></div>
+    <div class="icard" data-cat="jongo zona-norte cultural" style="--ic:var(--acid)"><div class="icard-name">Quilombaque</div><div class="icard-vert">Jongo · Bumbo · Resistência Cultural</div><div class="icard-addr">📍 Perus · Zona Norte</div><div class="icard-hora">⏰ Rodas periódicas · @quilombaque</div><div class="icard-desc">Centro cultural periférico referência em cultura negra. Principal espaço de preservação do jongo na capital.</div></div>
+    <div class="icard" data-cat="jongo zona-leste cultural" style="--ic:var(--gold)"><div class="icard-name">Berço do Samba de São Mateus</div><div class="icard-vert">Samba de Raiz · Comunidade</div><div class="icard-addr">📍 São Mateus · Zona Leste</div><div class="icard-hora">⏰ Rodas comunitárias · desde 1990</div><div class="icard-desc">Nascido em 1990 em quintais como o da Tia Cida. Iniciativa mais antiga de preservação do samba periférico da ZL.</div></div>
+    <div class="icard" data-cat="enredo zona-leste" style="--ic:var(--gold)"><div class="icard-name">Nenê de Vila Matilde</div><div class="icard-vert">Escola de Samba · Zona Leste</div><div class="icard-addr">📍 Vila Matilde · Zona Leste</div><div class="icard-hora">⏰ Ensaios e eventos · @nenedavilamatilde</div><div class="icard-desc">Escola pioneira da Zona Leste. A ZL tem 24 agremiações — a maior concentração de escolas de samba de SP.</div></div>
+    <div class="icard" data-cat="enredo centro" style="--ic:var(--accent)"><div class="icard-name">Escola de Samba Vai-Vai</div><div class="icard-vert">Escola de Samba · Fundada 1930</div><div class="icard-addr">📍 Bixiga · Bela Vista</div><div class="icard-hora">⏰ Ensaios abertos</div><div class="icard-desc">A escola de samba mais antiga de SP ativa. Fundada em 1930 por trabalhadores negros do Bixiga.</div></div>
+    <div class="icard" data-cat="cultural centro" style="--ic:var(--electric)"><div class="icard-name">Roda de Samba no CCSP</div><div class="icard-vert">Diversas Vertentes · GRATUITO</div><div class="icard-addr">📍 Centro Cultural SP · Paraíso</div><div class="icard-hora">⏰ Quintas · 19h · YouTube CCSP</div><div class="icard-desc">Samba, pagode, samba rock e enredo. Espaço público e gratuito — acessível a toda a cidade.</div></div>
+  </div>
+</div>
+
+<!-- ══ REVISTA ══ -->
+<div class="pg" id="pg-revista">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">Publicação do Projeto</div>
+    <h2 class="stitle">A <span>Revista</span></h2>
+    <p class="sdeck">Uma publicação física e digital que reúne a história, as vertentes, os mapas e os guardiões do samba paulistano. Distribuída gratuitamente nas rodas, centros culturais e periferias de SP.</p>
+  </div>
+
+  <div class="rev-cover">
+    <div class="rev-cover-left">
+      <div>
+        <div class="rev-cover-ed">Edição nº 01 · São Paulo · 2025</div>
+        <div class="rev-cover-title">O Samba<br>Lá de<br>Casa</div>
+        <div class="rev-cover-sub">Acervo histórico do samba paulistano — da umbigada ao asfalto</div>
+      </div>
+      <div class="rev-badges">
+        <span class="rev-badge" style="background:rgba(0,0,0,.2);border-color:rgba(0,0,0,.3);color:rgba(0,0,0,.7)">64 páginas</span>
+        <span class="rev-badge" style="background:rgba(0,0,0,.2);border-color:rgba(0,0,0,.3);color:rgba(0,0,0,.7)">Grafite urbano</span>
+        <span class="rev-badge" style="background:rgba(0,0,0,.2);border-color:rgba(0,0,0,.3);color:rgba(0,0,0,.7)">Fotos históricas</span>
+        <span class="rev-badge" style="background:rgba(0,0,0,.2);border-color:rgba(0,0,0,.3);color:rgba(0,0,0,.7)">Gratuita</span>
+        <span class="rev-badge" style="background:rgba(0,0,0,.2);border-color:rgba(0,0,0,.3);color:rgba(0,0,0,.7)">Programa VAI</span>
+      </div>
+    </div>
+    <div class="rev-cover-right">
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--g5);margin-bottom:16px">Nesta edição</div>
+        <div class="rev-cover-chamadas">
+          <div class="rev-chamada"><div class="rev-chamada-num">01</div><div class="rev-chamada-txt"><strong>Das senzalas de Campinas às rodas da Barra Funda</strong>Três séculos de história do samba paulistano em uma linha do tempo visual</div></div>
+          <div class="rev-chamada"><div class="rev-chamada-num">02</div><div class="rev-chamada-txt"><strong>Mapa das vertentes e rodas de SP</strong>Onde o samba pulsa, resiste e celebra na maior metrópole da América Latina</div></div>
+          <div class="rev-chamada"><div class="rev-chamada-num">03</div><div class="rev-chamada-txt"><strong>Samba é resistência — por quê e desde quando</strong>Geraldo Filme, Leci Brandão e os guardiões da memória negra paulistana</div></div>
+          <div class="rev-chamada"><div class="rev-chamada-num">04</div><div class="rev-chamada-txt"><strong>Dados IBGE: o samba nas periferias</strong>Como a gentrificação deslocou o samba e como ele resistiu</div></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--g6)">@indicasamba · Programa VAI · Prefeitura de São Paulo</div>
+    </div>
+  </div>
+
+  <div class="rev-secoes">
+    <div class="rev-sec"><div class="rev-sec-num">01</div><div class="rev-sec-label">Seção 01 · pp. 1–10</div><div class="rev-sec-title">Raízes Africanas e Samba Rural</div><div class="rev-sec-desc">Das tradições africanas ao samba rural paulista. Batuque, jongo, umbigada e samba de bumbo no interior de SP.</div><div class="rev-sec-items"><div class="rev-sec-item">Linha do tempo visual — séc. XVIII até hoje</div><div class="rev-sec-item">Mapa do interior paulista com bairros batuqueiros</div><div class="rev-sec-item">Box: o que é a umbigada?</div><div class="rev-sec-item">Ilustrações à mão: terreiros, coletividade</div></div></div>
+    <div class="rev-sec"><div class="rev-sec-num">02</div><div class="rev-sec-label">Seção 02 · pp. 11–20</div><div class="rev-sec-title">A Migração para a Capital</div><div class="rev-sec-desc">Abolição, deslocamento e o samba chegando à capital. Barra Funda, Bixiga, Brás e Lavapés como primeiros territórios.</div><div class="rev-sec-items"><div class="rev-sec-item">Mapa histórico dos bairros negros originais</div><div class="rev-sec-item">A repressão policial: como sambistas eram presos</div><div class="rev-sec-item">Depoimentos — sambistas da velha guarda</div></div></div>
+    <div class="rev-sec"><div class="rev-sec-num">03</div><div class="rev-sec-label">Seção 03 · pp. 21–30</div><div class="rev-sec-title">Samba é Resistência</div><div class="rev-sec-desc">Por que e desde quando o samba é um movimento de resistência negra. Geraldo Filme, os cordões e a crônica social.</div><div class="rev-sec-items"><div class="rev-sec-item">Perfil: Geraldo Filme — o cronista</div><div class="rev-sec-item">Os cordões carnavalescos: função social</div><div class="rev-sec-item">Box: sambas que viraram denúncia</div></div></div>
+    <div class="rev-sec"><div class="rev-sec-num">04</div><div class="rev-sec-label">Seção 04 · pp. 31–40</div><div class="rev-sec-title">Os Guardiões do Samba</div><div class="rev-sec-desc">Galeria de figuras essenciais — com foto e mini-biografia de cada guardião do samba paulistano.</div><div class="rev-sec-items"><div class="rev-sec-item">Geraldo Filme · Adoniran Barbosa · Dona Ivone Lara</div><div class="rev-sec-item">Leci Brandão · Carlão do Peruche · Eliana de Lima</div><div class="rev-sec-item">Dionísio Barbosa · Osvaldinho da Cuíca</div></div></div>
+    <div class="rev-sec"><div class="rev-sec-num">05</div><div class="rev-sec-label">Seção 05 · pp. 41–50</div><div class="rev-sec-title">Mapa das Vertentes e Rodas</div><div class="rev-sec-desc">Onde cada vertente é mais forte em SP. Mapa visual com dados sobre concentração cultural e rodas ativas.</div><div class="rev-sec-items"><div class="rev-sec-item">Mapa ilustrado de SP com as rodas</div><div class="rev-sec-item">Dados IBGE: concentração negra vs. samba</div><div class="rev-sec-item">Agenda das principais rodas</div></div></div>
+    <div class="rev-sec"><div class="rev-sec-num">06</div><div class="rev-sec-label">Seção 06 · pp. 51–58</div><div class="rev-sec-title">SP em Dados</div><div class="rev-sec-desc">Como o samba pode ser resgate nas periferias. Dados IBGE, cultura e identidade em territórios marginalizados.</div><div class="rev-sec-items"><div class="rev-sec-item">Renda vs. presença do samba por subprefeitura</div><div class="rev-sec-item">Gentrificação e deslocamento das rodas</div><div class="rev-sec-item">Periferias como novo coração do samba</div></div></div>
+    <div class="rev-sec"><div class="rev-sec-num">07</div><div class="rev-sec-label">Seção 07 · pp. 59–64</div><div class="rev-sec-title">O Documentário</div><div class="rev-sec-desc">Bastidores do projeto. Fotos das rodas captadas, depoimentos, processo de acervo e como contribuir.</div><div class="rev-sec-items"><div class="rev-sec-item">Fotos das rodas visitadas</div><div class="rev-sec-item">Fragmentos de depoimentos</div><div class="rev-sec-item">QR Code para o documentário e @indicasamba</div></div></div>
+    <div class="rev-sec" style="background:var(--g8);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:32px">
+      <div style="font-size:36px">📖</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:var(--white)">Distribuição Gratuita</div>
+      <div style="font-size:12px;color:var(--g5);line-height:1.6;max-width:220px">Rodas de samba, centros culturais, feiras e periferias de SP — e em PDF digital gratuito</div>
+    </div>
+  </div>
+  <div class="rev-download-bar">
+    <div class="rev-dl-txt"><strong>Quer colaborar com a revista?</strong><br>Envie fotos, histórias e depoimentos para <span style="color:var(--accent)">@indicasamba</span></div>
+    <button class="btn-dl">📩 Entrar em contato</button>
+  </div>
+</div>
+
+<!-- ══ DADOS ══ -->
+<div class="pg" id="pg-dados">
+  <div class="dados-top">
+    <div class="dado" style="--dc:var(--accent)"><div class="dado-n">37,5%</div><div class="dado-l">Da população de SP se declara preta ou parda</div><div class="dado-f">IBGE Censo 2022</div></div>
+    <div class="dado" style="--dc:var(--acid)"><div class="dado-n">96</div><div class="dado-l">Escolas de samba registradas no município</div><div class="dado-f">PMSP / LIESA-SP</div></div>
+    <div class="dado" style="--dc:var(--electric)"><div class="dado-n">70+</div><div class="dado-l">Rodas de samba ativas por semana em SP</div><div class="dado-f">Levantamento do projeto, 2024</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--g8);margin-top:1px">
+    <div style="background:var(--g9);padding:24px 26px;border-top:2px solid var(--magenta)"><div class="dado-n" style="font-size:46px;color:var(--magenta)">R$2.100</div><div class="dado-l">Renda média nas periferias de SP</div><div class="dado-f">vs. R$6.300 no centro · IBGE/PNAD 2023</div></div>
+    <div style="background:var(--g9);padding:24px 26px;border-top:2px solid var(--gold)"><div class="dado-n" style="font-size:46px;color:var(--gold)">11,4mi</div><div class="dado-l">Habitantes em São Paulo (2022)</div><div class="dado-f">IBGE Censo 2022</div></div>
+    <div style="background:var(--g9);padding:24px 26px;border-top:2px solid var(--accent)"><div class="dado-n" style="font-size:46px;color:var(--accent)">2014</div><div class="dado-l">Samba de Bumbo: Patrimônio Imaterial Estadual</div><div class="dado-f">Condephaat / Estado de SP</div></div>
+  </div>
+  <div class="dados-text">
+    <div class="dtcard" style="border-left:3px solid var(--accent)"><div class="dtcard-t">A Cidade Que Tentou Apagar o Samba</div><div class="dtcard-b">Desde o início do séc. XX, a repressão ao samba em SP foi sistemática. A polícia dispersava rodas, prendia sambistas sob acusação de vadiagem, criminalizava o batuque africano. <strong>Geraldo Filme</strong> registrou em música a demolição de bairros negros históricos — o Bixiga transformado, o Lavapés gentrificado. O samba resistiu clandestinamente: em quintais e cortiços, transmitido de geração em geração pela oralidade.</div></div>
+    <div class="dtcard" style="border-left:3px solid var(--acid)"><div class="dtcard-t">Samba Como Resistência nas Periferias</div><div class="dtcard-b">A concentração de grupos de samba nas periferias não é coincidência — é história. À medida que a valorização imobiliária expulsou a população negra do centro, o samba acompanhou. <strong>Capão Redondo, Cidade Tiradentes, Guaianases, São Mateus, Perus</strong> tornaram-se o novo coração do samba paulistano. Pesquisas do SESC SP (2014–2015) mostram que a maioria dos grupos tradicionais está em subprefeituras com renda abaixo da mediana da cidade.</div></div>
+    <div class="dtcard" style="border-left:3px solid var(--gold)"><div class="dtcard-t">Batuque de Umbigada: Filosofia Ubuntu em SP</div><div class="dtcard-b">O batuque de umbigada (tambu ou caiumba) é tradição bantu desenvolvida no Brasil desde o século XVI. A região do médio Tietê foi o maior concentrador de mão de obra escravizada após a capital paulista. Os municípios de <strong>Capivari, Piracicaba e Tietê</strong> protagonizam a preservação da caiumba. A festa dos batuqueiros é o momento em que pelo toque do umbigo a desarmonia é substituída pela harmonia. Filosofia ubuntu: <em>somente se é com o outro</em>.</div></div>
+    <div class="dtcard" style="border-left:3px solid var(--electric)"><div class="dtcard-t">Zona Leste: Capital do Samba Enredo</div><div class="dtcard-b">A Zona Leste lidera o número de escolas de samba da capital com <strong>24 agremiações</strong> — Nenê de Vila Matilde, Leandro de Itaquera e Acadêmicos do Tatuapé entre elas. O <strong>Berço do Samba de São Mateus</strong> (nascido em 1990 em quintais comunitários) consolida-se como referência periférica. A Zona Leste é a maior demonstração viva de que samba e periferia são sinônimos de resistência cultural em SP.</div></div>
+  </div>
+</div>
+
+<!-- ══ VÍDEOS ══ -->
+<div class="pg" id="pg-videos">
+  <div class="vbanner">
+    <div><div class="vbanner-t">Rodas de Samba · Arquivo</div><div class="vbanner-s">Clique para expandir em tela cheia · use o botão para adicionar mais vídeos</div></div>
+    <button class="btn-add" onclick="document.getElementById('vInput').click()">+ Adicionar vídeo</button>
+    <input type="file" id="vInput" accept="video/*" style="display:none" onchange="addV(this)"/>
+  </div>
+  <div class="video-section-label">Rodas captadas em campo</div>
+  <div class="vgrid-videos" id="vGrid">
+    <div class="vcard-v">
+      <div class="vcard-thumb" onclick="openLB(this,'Roda de Samba — Gravação 01')">
+        <video preload="metadata" loop playsinline src="assets/video_2.mp4"></video>
+        <div class="vplay-btn">▶</div>
+      </div>
+      <div class="vcard-meta"><div class="vcard-title">Roda de Samba — Gravação 01</div><div class="vcard-sub">O Samba Lá de Casa · Arquivo de Campo · 2026</div></div>
+    </div>
+    <div class="vcard-v">
+      <div class="vcard-thumb">
+        <div class="vph"><div class="vph-ico">🎬</div><div class="vph-txt">Roda 02 · aguardando upload</div></div>
+      </div>
+      <div class="vcard-meta"><div class="vcard-title">Roda de Samba — Gravação 02</div><div class="vcard-sub">A ser adicionada · clique em "+ Adicionar vídeo"</div></div>
+    </div>
+  </div>
+  <div class="video-section-label" style="margin-top:1px">Documentário</div>
+  <div class="vgrid-videos">
+    <div class="doc-slot"><div class="doc-ico">🎞</div><div class="doc-t">O Samba Lá de Casa</div><div class="doc-s">Documentário completo · Lançamento 2025<br>Será publicado aqui quando finalizado</div></div>
+  </div>
+</div>
+
+<!-- ══ ENTREVISTAS ══ -->
+<div class="pg" id="pg-entrevistas">
+  <div class="wrap" style="padding-bottom:24px">
+    <div class="slabel">Arquivo Oral</div>
+    <h2 class="stitle">Entrevistas<br><span>e Depoimentos</span></h2>
+    <p class="sdeck">Os depoimentos colhidos nas rodas de samba — fragmentos de memória viva que compõem o acervo oral do projeto. Adicione novas entrevistas abaixo.</p>
+  </div>
+
+  <!-- FORM para adicionar entrevistas -->
+  <div style="background:var(--g9);border:1px solid var(--g7);padding:28px 24px;margin:0 24px 1px;max-width:1080px;margin-left:auto;margin-right:auto">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:var(--accent);margin-bottom:16px">+ Adicionar Entrevista</div>
+    <div class="ent-form" id="entForm">
+      <input class="ent-input" id="entNome" placeholder="Nome do entrevistado(a)" type="text"/>
+      <input class="ent-input" id="entVertente" placeholder="Vertente / função (ex: Mestre do Jongo)" type="text"/>
+      <input class="ent-input" id="entLocal" placeholder="Bairro / local da entrevista" type="text"/>
+      <input class="ent-input" id="entData" placeholder="Data (ex: Mar 2026)" type="text"/>
+      <textarea class="ent-input full" id="entTrecho" placeholder="Trecho ou depoimento destacado..." rows="3" style="resize:vertical"></textarea>
+      <input class="ent-input full" id="entContexto" placeholder="Contexto — onde foi captado, tema abordado, etc." type="text"/>
+      <button class="btn-save-ent" onclick="addEnt()">Salvar Entrevista</button>
+    </div>
+  </div>
+
+  <!-- Grid de entrevistas existentes -->
+  <div class="ent-grid" id="entGrid" style="margin:1px 0">
+
+    <div class="ent-card" style="--ent-c:var(--accent)">
+      <div class="ent-nome">Mestre do Samba Rural</div>
+      <div class="ent-info">Samba de Bumbo · Interior Paulista</div>
+      <div class="ent-trecho">Meu pai me ensinou esse samba, e o pai dele ensinou ao meu pai. O bumbo é o coração. Quando ele para, a roda para.</div>
+      <div class="ent-contexto">📍 Piracicaba · Captado na roda de samba de bumbo · 2025</div>
+    </div>
+
+    <div class="ent-card" style="--ent-c:var(--gold)">
+      <div class="ent-nome">Sambista Urbano — Velha Guarda</div>
+      <div class="ent-info">Samba Paulistano · Barra Funda</div>
+      <div class="ent-trecho">A polícia batia, a gente corria. No outro dia, a roda estava lá de novo. O samba não morria porque o samba era o povo.</div>
+      <div class="ent-contexto">📍 Barra Funda · Depoimento no Boteco da Dona Tati · 2025</div>
+    </div>
+
+    <div class="ent-card" style="--ent-c:var(--acid)">
+      <div class="ent-nome">Sambista Periférico</div>
+      <div class="ent-info">Samba de Raiz · Zona Leste</div>
+      <div class="ent-trecho">O samba chegou aqui junto com a gente, quando nos empurraram do centro. Mas a gente fincou raiz aqui também. Aqui é o samba agora.</div>
+      <div class="ent-contexto">📍 São Mateus · Berço do Samba de São Mateus · 2025</div>
+    </div>
+
+    <div class="ent-card" style="--ent-c:var(--electric)">
+      <div class="ent-nome">Pesquisadora de Samba</div>
+      <div class="ent-info">Musicologia · SESC SP</div>
+      <div class="ent-trecho">O samba paulistano sempre foi tratado como filho bastardo do carioca. Mas ele tem identidade própria — mais percussivo, mais comunitário, mais ligado à raiz africana do interior.</div>
+      <div class="ent-contexto">📍 SESC Pompeia · Ciclo "Desde que o Samba é Samba" · 2015</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">O Samba <span>Lá de Casa</span></div>
+      <div class="footer-sub">Acervo histórico do samba paulistano · @indicasamba · São Paulo</div>
+    </div>
+    <div class="footer-logos">
+      <img src="assets/image_1.jpg" alt="Prefeitura de São Paulo"/>
+      <div class="footer-logos-sep"></div>
+      <img src="assets/image_1.jpg" alt="VAI — Valorização de Iniciativas Culturais"/>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 · O Samba Lá de Casa</span>
+    <span>Programa VAI — Valorização de Iniciativas Culturais · Prefeitura de São Paulo</span>
+  </div>
+</footer>
+
+<script>
+// NAV
+function go(id,btn){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  if(btn) btn.classList.add('on');
+  window.scrollTo(0,0);
+  if(id==='indica') setTimeout(initMap,200);
+}
+
+// LIGHTBOX — fullscreen video
+function openLB(thumb,title){
+  const vid=thumb.querySelector('video');
+  const lb=document.getElementById('lb');
+  const lbVid=document.getElementById('lb-video');
+  const lbTitle=document.getElementById('lb-title');
+  lbVid.src=vid.src||vid.querySelector('source')?.src||'';
+  lbTitle.textContent=title||'';
+  lb.classList.add('open');
+  lbVid.play();
+}
+function closeLB(e){
+  if(e&&e.target!==document.getElementById('lb')&&!e.target.classList.contains('lb-close')) return;
+  const lb=document.getElementById('lb');
+  const lbVid=document.getElementById('lb-video');
+  lb.classList.remove('open');
+  lbVid.pause();
+  lbVid.src='';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeLB({target:document.getElementById('lb')})});
+
+// ADD VIDEO
+function addV(inp){
+  if(!inp.files[0]) return;
+  const f=inp.files[0];
+  const url=URL.createObjectURL(f);
+  const g=document.getElementById('vGrid');
+  const c=document.createElement('div');
+  c.className='vcard-v';
+  const title=f.name.replace(/\.[^.]+$/,'');
+  c.innerHTML=`<div class="vcard-thumb" onclick="openLB(this,'${title}')"><video preload="metadata" loop playsinline src="${url}"></video><div class="vplay-btn">▶</div></div><div class="vcard-meta"><div class="vcard-title">${title}</div><div class="vcard-sub">${(f.size/1024/1024).toFixed(1)}MB · adicionado agora</div></div>`;
+  g.insertBefore(c,g.firstChild);
+  inp.value='';
+}
+
+// ADD ENTREVISTA
+function addEnt(){
+  const nome=document.getElementById('entNome').value.trim();
+  const vert=document.getElementById('entVertente').value.trim();
+  const local=document.getElementById('entLocal').value.trim();
+  const data=document.getElementById('entData').value.trim();
+  const trecho=document.getElementById('entTrecho').value.trim();
+  const ctx=document.getElementById('entContexto').value.trim();
+  if(!nome||!trecho){alert('Preencha pelo menos o nome e o depoimento.');return;}
+  const colors=['var(--accent)','var(--gold)','var(--acid)','var(--electric)','var(--magenta)'];
+  const color=colors[Math.floor(Math.random()*colors.length)];
+  const g=document.getElementById('entGrid');
+  const c=document.createElement('div');
+  c.className='ent-card';
+  c.style='--ent-c:'+color;
+  c.innerHTML=`<div class="ent-nome">${nome}</div><div class="ent-info">${vert}</div><div class="ent-trecho">${trecho}</div><div class="ent-contexto">📍 ${local} · ${ctx} · ${data}</div>`;
+  g.insertBefore(c,g.firstChild);
+  ['entNome','entVertente','entLocal','entData','entTrecho','entContexto'].forEach(id=>document.getElementById(id).value='');
+}
+
+// INDICA FILTER
+function fi(cat,btn){
+  document.querySelectorAll('.ifilter').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.icard').forEach(c=>{
+    c.style.display=(cat==='all'||c.dataset.cat.includes(cat))?'':'none';
+  });
+}
+
+// MAP
+let mapDone=false;
+function initMap(){
+  if(mapDone) return; mapDone=true;
+  const map=L.map('lmap').setView([-23.55,-46.63],11);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap · CartoDB',maxZoom:19}).addTo(map);
+  [
+    {lat:-23.5329,lng:-46.6595,n:'Boteco da Dona Tati',b:'Barra Funda',t:'Raiz / Terreiro',c:'#FF4500',d:'Desde 2001. Qui/Sex 19h30. Samba de terreiro e partido alto. Velha guarda e nova geração.'},
+    {lat:-23.6551,lng:-46.7218,n:'Samba da Vela',b:'Santo Amaro · Zona Sul',t:'Raiz / Terreiro',c:'#FF4500',d:'Fundado em 2000. Samba de terreiro e partido alto. Uma das rodas mais respeitadas da cidade.'},
+    {lat:-23.6280,lng:-46.6612,n:'Samba da Laje',b:'Vila Santa Catarina · Zona Sul',t:'Roda Comunitária',c:'#FF4500',d:'Casa de Dona Generosa. Todo segundo domingo. Feijoada inclusa.'},
+    {lat:-23.7340,lng:-46.6810,n:'Pagode da 27',b:'Grajaú · Zona Sul',t:'Pagode / Raiz',c:'#FFB800',d:'Domingos à tarde. Sambas de raiz autorais. Nascido de rodas de amigos no Grajaú.'},
+    {lat:-23.4926,lng:-46.7364,n:'Quilombaque',b:'Perus · Zona Norte',t:'Jongo / Bumbo / Cultural',c:'#AAFF00',d:'Centro cultural periférico. Rodas de jongo, samba de bumbo e oficinas de percussão.'},
+    {lat:-23.5276,lng:-46.6482,n:'Samba na Feira · Limão',b:'Limão · Zona Norte',t:'Raiz · Gratuito',c:'#FF4500',d:'Todo terceiro domingo desde 2007. Gratuito. Roda em feira livre.'},
+    {lat:-23.5602,lng:-46.6476,n:'Vai-Vai / Bixiga',b:'Bixiga',t:'Escola de Samba · 1930',c:'#FFB800',d:'A escola de samba mais antiga de SP ativa. Fundada em 1930 por trabalhadores negros.'},
+    {lat:-23.5634,lng:-46.6936,n:'Bar do Baixo',b:'Vila Madalena',t:'Samba Rock',c:'#FF0099',d:'Rua Girassol, 67. Quarta a domingo. Samba rock e brasilidades.'},
+    {lat:-23.5544,lng:-46.6332,n:'Samba da Paçoca',b:'Largo da Lapa',t:'Samba de Roda · Gratuito',c:'#00CFFF',d:'Todo segundo sábado 16h–22h. Gratuito. Sempre lota.'},
+    {lat:-23.5489,lng:-46.6388,n:'CCSP',b:'Paraíso',t:'Diversas Vertentes · Gratuito',c:'#00CFFF',d:'Quintas 19h. Samba, pagode, samba rock e enredo. Gratuito.'},
+    {lat:-23.5602,lng:-46.6500,n:'Samba da Revoada',b:'Funilaria Bixiga',t:'Diversas Vertentes',c:'#AAFF00',d:'Toda segunda 22h. Diversas vertentes. Convidados especiais.'},
+    {lat:-23.5965,lng:-46.3755,n:'Berço do Samba · São Mateus',b:'São Mateus · Zona Leste',t:'Raiz · Comunitário',c:'#FFB800',d:'Desde 1990. Nascido em quintais da Tia Cida e Buteco do Timaia.'},
+    {lat:-23.5430,lng:-46.4768,n:'Nenê de Vila Matilde',b:'Vila Matilde · Zona Leste',t:'Escola de Samba',c:'#FFB800',d:'Escola pioneira da Zona Leste. ZL tem 24 escolas de samba.'},
+  ].forEach(r=>{
+    L.circleMarker([r.lat,r.lng],{radius:10,fillColor:r.c,color:'rgba(0,0,0,.3)',weight:1.5,opacity:1,fillOpacity:.9})
+    .addTo(map)
+    .bindPopup(`<div style="font-family:'Space Grotesk',sans-serif"><div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:${r.c};margin-bottom:2px">${r.n}</div><div style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#666;margin-bottom:7px">${r.b} · ${r.t}</div><div style="font-size:12px;line-height:1.55;color:#bbb">${r.d}</div></div>`,{maxWidth:240});
+  });
+}
+</script>
+</body>
+</html>
